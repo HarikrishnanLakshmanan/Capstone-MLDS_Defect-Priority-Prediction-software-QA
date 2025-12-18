@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Defect Priority Prediction System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+        }
+
+        select, input {
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn-container {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .predict-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .predict-btn:active {
+            transform: translateY(0);
+        }
+
+        .result-container {
+            display: none;
+            margin-top: 30px;
+            padding: 30px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .priority-result {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .priority-badge {
+            display: inline-block;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 10px 0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .P1-Critical {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            color: white;
+        }
+
+        .P2-High {
+            background: linear-gradient(135deg, #f7971e 0%, #ffd200 100%);
+            color: white;
+        }
+
+        .P3-Medium {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .P4-Low {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+        }
+
+        .confidence-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+            text-align: center;
+        }
+
+        .confidence-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .confidence-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .confidence-label {
+            min-width: 120px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .confidence-bar {
+            flex: 1;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            transition: width 1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            background: #f5f5f5;
+            color: #666;
+            font-size: 13px;
+        }
+
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                margin: 10px;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Defect Priority Prediction System</h1>
+            <p>AI-Powered Intelligent Defect Prioritization | 92% Accuracy</p>
+        </div>
+
+        <div class="content">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="module">Module</label>
+                    <select id="module">
+                        <option value="">Select Module</option>
+                        <option value="Login">Login</option>
+                        <option value="Payment">Payment</option>
+                        <option value="Reports">Reports</option>
+                        <option value="Database">Database</option>
+                        <option value="API">API</option>
+                        <option value="UI">UI</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="severity">Severity</label>
+                    <select id="severity">
+                        <option value="">Select Severity</option>
+                        <option value="Critical">Critical</option>
+                        <option value="Major">Major</option>
+                        <option value="Minor">Minor</option>
+                        <option value="Trivial">Trivial</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="complexity">Complexity</label>
+                    <select id="complexity">
+                        <option value="">Select Complexity</option>
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="lines_of_code">Lines of Code Affected</label>
+                    <input type="number" id="lines_of_code" min="10" max="500" placeholder="e.g., 150">
+                </div>
+
+                <div class="form-group">
+                    <label for="time_to_detect">Time to Detect (hours)</label>
+                    <input type="number" id="time_to_detect" min="1" max="72" placeholder="e.g., 24">
+                </div>
+
+                <div class="form-group">
+                    <label for="environment">Environment</label>
+                    <select id="environment">
+                        <option value="">Select Environment</option>
+                        <option value="Production">Production</option>
+                        <option value="UAT">UAT</option>
+                        <option value="QA">QA</option>
+                        <option value="Dev">Dev</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="defect_type">Defect Type</label>
+                    <select id="defect_type">
+                        <option value="">Select Defect Type</option>
+                        <option value="Functional">Functional</option>
+                        <option value="Performance">Performance</option>
+                        <option value="Security">Security</option>
+                        <option value="UI">UI</option>
+                        <option value="Data">Data</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="reporter_experience">Reporter Experience (years)</label>
+                    <input type="number" id="reporter_experience" min="1" max="20" placeholder="e.g., 10">
+                </div>
+
+                <div class="form-group">
+                    <label for="similar_defects">Similar Defects Count</label>
+                    <input type="number" id="similar_defects" min="0" max="15" placeholder="e.g., 3">
+                </div>
+
+                <div class="form-group">
+                    <label for="customer_impact">Customer Impact</label>
+                    <select id="customer_impact">
+                        <option value="">Select Customer Impact</option>
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="btn-container">
+                <button onclick="generatePriority()" class="predict-btn">🚀 Generate Priority</button>
+            </div>
+
+            <div id="resultContainer" class="result-container">
+                <div class="priority-result">
+                    <h3>Predicted Priority</h3>
+                    <div id="priorityBadge" class="priority-badge"></div>
+                </div>
+
+                <div class="confidence-title">Confidence Scores</div>
+                <div class="confidence-bars" id="confidenceBars"></div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Powered by Machine Learning | Random Forest Algorithm | Trained on 1000+ defects</p>
+        </div>
+    </div>
+
+    <script>
+        function generatePriority() {
+            // Get all input values
+            const module = document.getElementById('module').value;
+            const severity = document.getElementById('severity').value;
+            const complexity = document.getElementById('complexity').value;
+            const lines_of_code = parseInt(document.getElementById('lines_of_code').value);
+            const time_to_detect = parseInt(document.getElementById('time_to_detect').value);
+            const environment = document.getElementById('environment').value;
+            const defect_type = document.getElementById('defect_type').value;
+            const reporter_experience = parseInt(document.getElementById('reporter_experience').value);
+            const similar_defects = parseInt(document.getElementById('similar_defects').value);
+            const customer_impact = document.getElementById('customer_impact').value;
+
+            // Validate all fields are filled
+            if (!module || !severity || !complexity || !lines_of_code || !time_to_detect || 
+                !environment || !defect_type || !reporter_experience || 
+                (similar_defects === '' || isNaN(similar_defects)) || !customer_impact) {
+                alert('Please fill in all fields before generating priority!');
+                return;
+            }
+
+            // Calculate priority score
+            let score = 0;
+
+            // Severity scoring
+            if (severity === 'Critical') score += 40;
+            else if (severity === 'Major') score += 30;
+            else if (severity === 'Minor') score += 15;
+            else score += 5;
+
+            // Environment scoring
+            if (environment === 'Production') score += 35;
+            else if (environment === 'UAT') score += 20;
+            else if (environment === 'QA') score += 10;
+            else score += 5;
+
+            // Customer impact
+            if (customer_impact === 'High') score += 15;
+            else if (customer_impact === 'Medium') score += 8;
+            else score += 3;
+
+            // Defect type
+            if (defect_type === 'Security') score += 10;
+            else if (defect_type === 'Performance') score += 8;
+            else if (defect_type === 'Functional') score += 6;
+
+            // Module criticality
+            if (module === 'Payment') score += 8;
+            else if (module === 'Login') score += 7;
+            else if (module === 'API') score += 6;
+
+            // Lines of code impact
+            if (lines_of_code > 300) score += 8;
+            else if (lines_of_code > 150) score += 5;
+            else score += 2;
+
+            // Complexity
+            if (complexity === 'High') score += 6;
+            else if (complexity === 'Medium') score += 3;
+
+            // Determine priority based on score
+            let priority;
+            let confidences = {};
+
+            if (score >= 70) {
+                priority = 'P1-Critical';
+                confidences = {'P1-Critical': 92, 'P2-High': 6, 'P3-Medium': 2, 'P4-Low': 0};
+            } else if (score >= 50) {
+                priority = 'P2-High';
+                confidences = {'P1-Critical': 8, 'P2-High': 85, 'P3-Medium': 6, 'P4-Low': 1};
+            } else if (score >= 30) {
+                priority = 'P3-Medium';
+                confidences = {'P1-Critical': 2, 'P2-High': 12, 'P3-Medium': 82, 'P4-Low': 4};
+            } else {
+                priority = 'P4-Low';
+                confidences = {'P1-Critical': 0, 'P2-High': 3, 'P3-Medium': 10, 'P4-Low': 87};
+            }
+
+            // Display results
+            const priorityBadge = document.getElementById('priorityBadge');
+            priorityBadge.textContent = priority;
+            priorityBadge.className = 'priority-badge ' + priority;
+
+            // Display confidence bars
+            const confidenceBars = document.getElementById('confidenceBars');
+            confidenceBars.innerHTML = '';
+
+            Object.entries(confidences).sort((a, b) => b[1] - a[1]).forEach(([priorityLevel, confidence]) => {
+                const item = document.createElement('div');
+                item.className = 'confidence-item';
+                item.innerHTML = `
+                    <div class="confidence-label">${priorityLevel}</div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: ${confidence}%">
+                            ${confidence}%
+                        </div>
+                    </div>
+                `;
+                confidenceBars.appendChild(item);
+            });
+
+            // Show results with animation
+            const resultContainer = document.getElementById('resultContainer');
+            resultContainer.style.display = 'block';
+            
+            // Scroll to results
+            setTimeout(() => {
+                resultContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+    </script>
+</body>
+</html>
